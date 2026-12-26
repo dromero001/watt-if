@@ -6,6 +6,7 @@ import { moveOutOfPeak } from './shift.ts';
 
 const NO_TAXES: Taxes = { electricity: 0, vat: 0 };
 const NO_POWER = { dayW: 0, nightW: 0 };
+const NO_CHARGES = { socialBonus: 0, meter: 0 };
 const NO_PRICES = new Map();
 
 function everyHour(first: string, days: number, wh: number): Reading[] {
@@ -15,7 +16,7 @@ function everyHour(first: string, days: number, wh: number): Reading[] {
 }
 
 function offer(change: Partial<Offer>): Offer {
-  return { id: 'x', name: 'x', energy: { kind: 'flat', price: 0 }, power: { day: 0, night: 0 }, fee: 0, ...change };
+  return { id: 'x', name: 'x', energy: { kind: 'flat', price: 0 }, discount: 0, power: { day: 0, night: 0 }, fee: 0, ...change };
 }
 
 function lines(...args: Parameters<typeof billFor>) {
@@ -27,40 +28,48 @@ function lines(...args: Parameters<typeof billFor>) {
 describe('a bill', () => {
   it('charges a flat price for every kWh', () => {
     const readings = everyHour('2026-11-02', 1, 500); // 12 kWh
-    expect(lines(offer({ energy: { kind: 'flat', price: 150_000 } }), readings, NO_POWER, NO_TAXES, NO_PRICES).energy).toBe(180);
+    expect(lines(offer({ energy: { kind: 'flat', price: 150_000 } }), readings, NO_POWER, NO_CHARGES, NO_TAXES, NO_PRICES).energy).toBe(180);
   });
 
   it('charges each period its price: 8 peak, 8 mid and 8 low hours on a working day', () => {
     const energy = { kind: 'periods', prices: { peak: 200_000, mid: 100_000, low: 50_000 } } as const;
-    expect(lines(offer({ energy }), everyHour('2026-11-02', 1, 1000), NO_POWER, NO_TAXES, NO_PRICES).energy).toBe(280);
-    expect(lines(offer({ energy }), everyHour('2026-11-07', 1, 1000), NO_POWER, NO_TAXES, NO_PRICES).energy).toBe(120);
+    expect(lines(offer({ energy }), everyHour('2026-11-02', 1, 1000), NO_POWER, NO_CHARGES, NO_TAXES, NO_PRICES).energy).toBe(280);
+    expect(lines(offer({ energy }), everyHour('2026-11-07', 1, 1000), NO_POWER, NO_CHARGES, NO_TAXES, NO_PRICES).energy).toBe(120);
   });
 
   it('charges the 25 hours of the day the clocks go back, each at its price', () => {
     const readings = everyHour('2026-10-25', 1, 1000);
     const prices = new Map(readings.map(({ day, slot }) => [slotKey(day, slot), slot === 24 ? 1_000_000 : 10_000]));
-    expect(lines(offer({ energy: { kind: 'hourly' } }), readings, NO_POWER, NO_TAXES, prices).energy).toBe(124);
+    expect(lines(offer({ energy: { kind: 'hourly' } }), readings, NO_POWER, NO_CHARGES, NO_TAXES, prices).energy).toBe(124);
   });
 
   it('is refused, not made cheaper, when the price of an hour is missing', () => {
     const readings = everyHour('2026-11-02', 1, 1000);
     const prices = new Map(readings.slice(1).map(({ day, slot }) => [slotKey(day, slot), 1]));
-    expect(billFor(offer({ energy: { kind: 'hourly' } }), readings, NO_POWER, NO_TAXES, prices)).toEqual({ kind: 'missing-prices', hours: 1 });
+    expect(billFor(offer({ energy: { kind: 'hourly' } }), readings, NO_POWER, NO_CHARGES, NO_TAXES, prices)).toEqual({ kind: 'missing-prices', hours: 1 });
   });
 
-  it('charges a whole year of power and fee for a whole year, leap or not', () => {
-    const yearly = offer({ power: { day: 30_000_000, night: 5_000_000 }, fee: 2_000_000 });
+  it('charges twelve fees for a whole year, leap or not', () => {
+    const yearly = offer({ fee: 2_000_000 });
     for (const [first, days] of [['2026-01-01', 365], ['2028-01-01', 366]] as const) {
-      const bill = lines(yearly, everyHour(first, days, 0), { dayW: 4600, nightW: 3450 }, NO_TAXES, NO_PRICES);
-      expect([bill.power, bill.fee]).toEqual([15_525, 2400]);
+      const { fee } = lines(yearly, everyHour(first, days, 0), NO_POWER, NO_CHARGES, NO_TAXES, NO_PRICES);
+      expect(fee).toBe(2400);
     }
   });
 
-  it('puts the electricity tax on energy and power, and VAT on everything', () => {
-    const readings = everyHour('2026-01-01', 365, 1000); // 8760 kWh
-    const full = offer({ energy: { kind: 'flat', price: 100_000 }, power: { day: 124_000_000, night: 0 }, fee: 10_000_000 });
-    const bill = lines(full, readings, { dayW: 1000, nightW: 0 }, { electricity: 50_000, vat: 210_000 }, NO_PRICES);
-    expect(bill).toEqual({ energy: 87_600, power: 12_400, fee: 12_000, electricityTax: 5000, vat: 24_570, total: 141_570 });
+  it('takes the discount off the energy and nothing else', () => {
+    const readings = everyHour('2026-11-02', 1, 1000); // 24 kWh
+    const discounted = offer({ energy: { kind: 'flat', price: 200_000 }, discount: 150_000, power: { day: 100_000, night: 0 } });
+    const bill = lines(discounted, readings, { dayW: 1000, nightW: 0 }, NO_CHARGES, NO_TAXES, NO_PRICES);
+    expect([bill.energy, bill.power]).toEqual([408, 10]);
+  });
+
+  it('adds up like the paper one: the electricity tax reaches the social bonus but not the meter, and VAT everything', () => {
+    const readings = everyHour('2026-11-01', 30, 500); // 360 kWh
+    const full = offer({ energy: { kind: 'flat', price: 150_000 }, discount: 100_000, power: { day: 100_000, night: 40_000 }, fee: 0 });
+    const bill = lines(full, readings, { dayW: 4000, nightW: 4000 }, { socialBonus: 20_000, meter: 30_000 }, { electricity: 51_127, vat: 210_000 }, NO_PRICES);
+    // 54,00 − 5,40 · 12,00 + 4,80 · 0,60 + 0,90 · 5,1127 % of 66,00 · 21 % of 70,27
+    expect(bill).toEqual({ energy: 4860, power: 1680, fee: 0, charges: 150, electricityTax: 337, vat: 1476, total: 8503 });
   });
 });
 

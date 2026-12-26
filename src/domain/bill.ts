@@ -12,7 +12,9 @@ export interface Offer {
   readonly id: string;
   readonly name: string;
   readonly energy: EnergyPrice;
-  /** Micro-euros per kW and year, for the power contracted from 8 to 24 on working days and for the rest. */
+  /** Part of the energy that is taken off, in millionths: 15 % is 150000. */
+  readonly discount: number;
+  /** Micro-euros per kW and day, for the power contracted from 8 to 24 on working days and for the rest. */
   readonly power: { readonly day: number; readonly night: number };
   /** Micro-euros a month, for services that come with the offer. */
   readonly fee: number;
@@ -21,6 +23,13 @@ export interface Offer {
 export interface Contract {
   readonly dayW: number;
   readonly nightW: number;
+}
+
+/** What every home pays whatever the offer, in micro-euros a day. */
+export interface Charges {
+  /** The share of the social bonus, which carries the electricity tax. */
+  readonly socialBonus: number;
+  readonly meter: number;
 }
 
 /** In millionths of the base: 21 % is 210000. */
@@ -37,6 +46,7 @@ export interface Bill {
   readonly energy: number;
   readonly power: number;
   readonly fee: number;
+  readonly charges: number;
   readonly electricityTax: number;
   readonly vat: number;
   readonly total: number;
@@ -45,7 +55,7 @@ export interface Bill {
 export type Outcome = { readonly kind: 'bill'; readonly bill: Bill } | { readonly kind: 'missing-prices'; readonly hours: number };
 
 /** What the offer would have charged. Without the price of every hour there is no bill: a partial one would look cheap. */
-export function billFor(offer: Offer, readings: readonly Reading[], contract: Contract, taxes: Taxes, hourly: HourlyPrices): Outcome {
+export function billFor(offer: Offer, readings: readonly Reading[], contract: Contract, charges: Charges, taxes: Taxes, hourly: HourlyPrices): Outcome {
   let energyNano = 0;
   let missing = 0;
   for (const { day, slot, wh } of readings) {
@@ -56,12 +66,16 @@ export function billFor(offer: Offer, readings: readonly Reading[], contract: Co
   if (missing > 0) return { kind: 'missing-prices', hours: missing };
 
   const days = daysOf(readings);
-  const energy = toCents(energyNano);
-  const power = toCents(perYear(offer.power.day * contract.dayW + offer.power.night * contract.nightW, days));
+  const beforeDiscount = toCents(energyNano);
+  const energy = beforeDiscount - share(beforeDiscount, offer.discount);
+  const power = toCents(offer.power.day * contract.dayW * days.length) + toCents(offer.power.night * contract.nightW * days.length);
+  const socialBonus = toCents(charges.socialBonus * 1000 * days.length);
+  const meter = toCents(charges.meter * 1000 * days.length);
   const fee = toCents(perYear(offer.fee * 12 * 1000, days));
-  const electricityTax = share(energy + power, taxes.electricity);
-  const vat = share(energy + power + fee + electricityTax, taxes.vat);
-  return { kind: 'bill', bill: { energy, power, fee, electricityTax, vat, total: energy + power + fee + electricityTax + vat } };
+  const electricityTax = share(energy + power + socialBonus, taxes.electricity);
+  const beforeVat = energy + power + fee + socialBonus + meter + electricityTax;
+  const vat = share(beforeVat, taxes.vat);
+  return { kind: 'bill', bill: { energy, power, fee, charges: socialBonus + meter, electricityTax, vat, total: beforeVat + vat } };
 }
 
 function priceOf(energy: EnergyPrice, day: Day, slot: number, hourly: HourlyPrices): number | undefined {

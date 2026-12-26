@@ -22,7 +22,7 @@ export function Results({ rows, moving, download, onDownload }: Props) {
   const waiting = rows.flatMap(({ offer, now }) => (now.kind === 'missing-prices' ? [{ offer, hours: now.hours }] : []));
   const least = priced[0]?.now.total;
   const most = Math.max(...priced.map(({ now }) => now.total), 1);
-  const amounts = [t.total, ...(moving ? [t.moved] : []), t.energy, t.power, t.services, t.taxesColumn];
+  const amounts = [t.total, ...(moving ? [t.moved] : []), t.energy, t.power, t.services, t.chargesColumn, t.taxesColumn];
 
   return (
     <section aria-labelledby="result" className="card">
@@ -97,6 +97,7 @@ function lines(bill: Bill): [string, number][] {
     ['energy', bill.energy],
     ['power', bill.power],
     ['services', bill.fee],
+    ['charges', bill.charges],
     ['taxes', bill.electricityTax + bill.vat],
   ];
 }

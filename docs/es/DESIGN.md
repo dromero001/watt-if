@@ -25,12 +25,14 @@
 ## Reglas que sigue
 
 - Periodos de la tarifa 2.0TD y festivos que cuentan como valle: Circular 3/2020 de la CNMC, artículo 7.
-- El impuesto eléctrico se aplica a la energía y la potencia; el IVA, a todo.
+- El impuesto eléctrico se aplica a la energía, la potencia y la financiación del bono social; el IVA, a todo, incluido el alquiler del contador.
 
 ## Límites
 
 - Hogares con tarifa 2.0TD, hasta 15 kW. No sirve para Ceuta ni Melilla, que tienen otro horario.
-- Precios oficiales por horas de la Península y tres periodos. Sin alquiler del contador, bono social, mínimo del impuesto eléctrico ni excedentes solares.
+- Precios oficiales por horas de la Península y tres periodos. Sin la tarifa con bono social, el mínimo del impuesto eléctrico ni los excedentes solares.
 - Los impuestos son los mismos para todas las fechas del fichero, aunque cambiaran entre medias.
 - Los formatos de fichero son los habituales de las distribuidoras y de Datadis. Se han probado con ficheros inventados, no con uno de cada distribuidora.
+- El total puede variar uno o dos céntimos respecto a la factura en papel, que redondea por separado la energía de cada lectura.
+- Un descuento que acaba a mitad del fichero no se reparte: compara las fechas de cada parte.
 - Las ofertas no se guardan al cerrar la página.

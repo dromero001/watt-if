@@ -1,4 +1,4 @@
-import type { Contract, Offer, Taxes } from './domain/bill.ts';
+import type { Charges, Contract, Offer, Taxes } from './domain/bill.ts';
 import { addDays, clockHour, isLowAllDay, slotsIn } from './domain/calendar.ts';
 import type { Reading } from './domain/consumption.ts';
 
@@ -20,13 +20,14 @@ export function exampleReadings(): Reading[] {
 }
 
 export const EXAMPLE_CONTRACT: Contract = { dayW: 4600, nightW: 4600 };
+export const USUAL_CHARGES: Charges = { socialBonus: 24_688, meter: 26_630 };
 export const USUAL_TAXES: Taxes = { electricity: 51_127, vat: 210_000 };
 
 export function exampleOffers(names: { flat: string; periods: string; hourly: string }): Offer[] {
-  const power = { day: 32_000_000, night: 6_000_000 };
+  const power = { day: 95_000, night: 25_000 };
   return [
-    { id: 'flat', name: names.flat, energy: { kind: 'flat', price: 149_000 }, power, fee: 0 },
-    { id: 'periods', name: names.periods, energy: { kind: 'periods', prices: { peak: 215_000, mid: 138_000, low: 96_000 } }, power, fee: 0 },
-    { id: 'hourly', name: names.hourly, energy: { kind: 'hourly' }, power, fee: 0 },
+    { id: 'flat', name: names.flat, energy: { kind: 'flat', price: 149_000 }, discount: 0, power, fee: 0 },
+    { id: 'periods', name: names.periods, energy: { kind: 'periods', prices: { peak: 215_000, mid: 138_000, low: 96_000 } }, discount: 0, power, fee: 0 },
+    { id: 'hourly', name: names.hourly, energy: { kind: 'hourly' }, discount: 0, power, fee: 0 },
   ];
 }

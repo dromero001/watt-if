@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { DayProfile, hourName } from './DayProfile.tsx';
-import { billFor, type Contract, type HourlyPrices, type Offer, type Taxes } from './domain/bill.ts';
+import { billFor, type Charges, type Contract, type HourlyPrices, type Offer, type Taxes } from './domain/bill.ts';
 import { workingDayPeriod } from './domain/calendar.ts';
 import { daysOf, missingHours, type Reading, slotKey, totalWh, workingDayProfile } from './domain/consumption.ts';
 import { moveOutOfPeak } from './domain/shift.ts';
-import { EXAMPLE_CONTRACT, exampleOffers, exampleReadings, USUAL_TAXES } from './example.ts';
+import { EXAMPLE_CONTRACT, exampleOffers, exampleReadings, USUAL_CHARGES, USUAL_TAXES } from './example.ts';
 import { type CsvProblem, readConsumption } from './files/consumptionCsv.ts';
 import { LanguageContext, useSpeech } from './language.ts';
 import { NumberField } from './NumberField.tsx';
@@ -35,6 +35,7 @@ function Page({ onLanguage }: { readonly onLanguage: (language: Language) => voi
   const [problem, setProblem] = useState<CsvProblem | null>(null);
   const [offers, setOffers] = useState<readonly Offer[]>(() => exampleOffers({ flat: t.flat, periods: t.periods, hourly: 'PVPC' }));
   const [contract, setContract] = useState<Contract>(EXAMPLE_CONTRACT);
+  const [charges, setCharges] = useState<Charges>(USUAL_CHARGES);
   const [taxes, setTaxes] = useState<Taxes>(USUAL_TAXES);
   const [prices, setPrices] = useState<HourlyPrices>(NO_PRICES);
   const [download, setDownload] = useState<'idle' | 'busy' | 'failed'>('idle');
@@ -49,10 +50,10 @@ function Page({ onLanguage }: { readonly onLanguage: (language: Language) => voi
     () =>
       offers.map((offer) => ({
         offer,
-        now: billFor(offer, readings, contract, taxes, prices),
-        moved: billFor(offer, moved, contract, taxes, prices),
+        now: billFor(offer, readings, contract, charges, taxes, prices),
+        moved: billFor(offer, moved, contract, charges, taxes, prices),
       })),
-    [offers, readings, moved, contract, taxes, prices],
+    [offers, readings, moved, contract, charges, taxes, prices],
   );
 
   async function open(file: File | undefined) {
@@ -79,7 +80,7 @@ function Page({ onLanguage }: { readonly onLanguage: (language: Language) => voi
   }
 
   function addOffer() {
-    const fresh: Offer = { id: crypto.randomUUID(), name: t.newOffer, energy: { kind: 'flat', price: 150_000 }, power: { day: 32_000_000, night: 6_000_000 }, fee: 0 };
+    const fresh: Offer = { id: crypto.randomUUID(), name: t.newOffer, energy: { kind: 'flat', price: 150_000 }, discount: 0, power: { day: 95_000, night: 25_000 }, fee: 0 };
     setOffers([...offers, fresh]);
   }
 
@@ -193,6 +194,14 @@ function Page({ onLanguage }: { readonly onLanguage: (language: Language) => voi
                 <NumberField label={t.daytime} value={contract.dayW} decimals={3} onChange={(dayW) => setContract({ ...contract, dayW })} />
                 <NumberField label={t.nighttime} value={contract.nightW} decimals={3} onChange={(nightW) => setContract({ ...contract, nightW })} />
               </div>
+            </fieldset>
+            <fieldset className="card">
+              <legend>{t.charges}</legend>
+              <div className="row">
+                <NumberField label={t.socialBonus} value={charges.socialBonus} decimals={6} onChange={(socialBonus) => setCharges({ ...charges, socialBonus })} />
+                <NumberField label={t.meter} value={charges.meter} decimals={6} onChange={(meter) => setCharges({ ...charges, meter })} />
+              </div>
+              <p className="help">{t.chargesHelp}</p>
             </fieldset>
             <fieldset className="card">
               <legend>{t.taxes}</legend>

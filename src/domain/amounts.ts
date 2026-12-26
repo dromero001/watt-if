@@ -1,7 +1,7 @@
 /*
  * Amounts are whole numbers, so adding thousands of hours loses nothing:
  *   energy  Wh
- *   price   micro-euros per kWh, or per kW and year, or per month
+ *   price   micro-euros per kWh, or per kW and day, or per day or month
  *   money   nano-euros while adding (Wh × µ€/kWh = n€), cents once a line of the bill is closed
  * A year of a home is around 1e12 n€, far below the 9e15 a number can hold exactly.
  */

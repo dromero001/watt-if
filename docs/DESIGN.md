@@ -25,12 +25,14 @@
 ## Rules it follows
 
 - Periods of the 2.0TD tariff, and the holidays that count as low: CNMC Circular 3/2020, article 7.
-- The electricity tax applies to energy and power; VAT, to everything.
+- The electricity tax applies to energy, power and the share of the social bonus; VAT, to everything, meter rental included.
 
 ## Limits
 
 - Homes with a 2.0TD tariff, up to 15 kW. Not Ceuta or Melilla, whose timetable is different.
-- Official hourly prices for the mainland and three periods. No meter rental, social bonus, minimum electricity tax or solar surplus.
+- Official hourly prices for the mainland and three periods. No discounted social-bonus tariff, minimum electricity tax or solar surplus.
 - Taxes are the same for all the dates in the file, even if they changed in between.
 - The formats of the files are the usual ones of the distributors and Datadis. They have been tried with invented files, not with one from each distributor.
+- The total can be a cent or two away from the paper bill, which rounds the energy of each reading apart.
+- A discount that ends halfway through the file is not split: compare the dates of each part.
 - Offers are not kept when the page is closed.
