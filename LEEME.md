@@ -3,6 +3,8 @@
 ¿Con qué tarifa de luz habrías pagado menos, con **tu** consumo, hora a hora? ¿Y si la lavadora se pusiera a las tres de la mañana? Una web en
 React y TypeScript 7 para hogares de España. [In English](README.md)
 
+**[Ábrela](https://dromero001.github.io/watt-if/)**
+
 **Estado: primera versión.** La aplicación habla español e inglés.
 
 > Las ofertas con las que empieza son inventadas. Es una calculadora, no un consejo, y no tiene relación con ninguna compañía eléctrica.
@@ -16,7 +18,7 @@ React y TypeScript 7 para hogares de España. [In English](README.md)
 
 ## Tu fichero se queda contigo
 
-No hay servidor. El fichero se lee en la página y el CUPS, el código que identifica tu casa, se descarta al leerlo. El propio navegador rechaza
+No hay servidor nuestro: GitHub Pages solo entrega la página. El fichero se lee en la página y el CUPS, el código que identifica tu casa, se descarta al leerlo. El propio navegador rechaza
 cualquier conexión que no sea con Red Eléctrica (política de seguridad de contenido), y una prueba en el navegador lo comprueba. Al pedir los
 precios, Red Eléctrica sabe qué fechas te interesan, y nada más.
 

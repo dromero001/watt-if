@@ -3,6 +3,8 @@
 Which electricity tariff would have cost you less, with **your** consumption, hour by hour? And what if the washing machine ran at three in
 the morning? A React and TypeScript 7 web app for homes in Spain. [En español](LEEME.md)
 
+**[Open it](https://dromero001.github.io/watt-if/)**
+
 **Status: first version.** The app speaks Spanish and English.
 
 > The offers it starts with are invented. It is a calculator, not advice, and has no link with any electricity company.
@@ -16,7 +18,7 @@ the morning? A React and TypeScript 7 web app for homes in Spain. [En español](
 
 ## Your file stays with you
 
-There is no server. The file is read in the page and the CUPS, the code that identifies your home, is dropped while reading it. The browser
+There is no server of ours: GitHub Pages only hands out the page. The file is read in the page and the CUPS, the code that identifies your home, is dropped while reading it. The browser
 itself refuses any connection that is not to Red Eléctrica (content security policy), and a browser test checks it. Asking for prices tells
 Red Eléctrica which dates you are interested in, and nothing else.
 
