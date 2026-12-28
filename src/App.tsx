@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DayProfile, hourName } from './DayProfile.tsx';
 import { billFor, type Charges, type Contract, type HourlyPrices, type Offer, type Taxes } from './domain/bill.ts';
 import { workingDayPeriod } from './domain/calendar.ts';
@@ -19,6 +19,9 @@ const HOURS_TO_MOVE_TO = Array.from({ length: 24 }, (_, hour) => hour).filter((h
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() => (navigator.language.startsWith('es') ? 'es' : 'en'));
+  useEffect(() => {
+    document.documentElement.lang = language; // what a screen reader uses to read the title
+  }, [language]);
   return (
     <LanguageContext value={language}>
       <title>{`Watt If · ${TEXTS[language].title}`}</title>
@@ -70,13 +73,23 @@ function Page({ onLanguage }: { readonly onLanguage: (language: Language) => voi
 
   async function getPrices() {
     setDownload('busy');
+    const known = new Map(prices);
+    const without = () => readings.filter((reading) => !known.has(slotKey(reading.day, reading.slot)));
     try {
-      const found = await fetchPvpc(days);
-      setPrices((known) => new Map([...known, ...found]));
-      setDownload(readings.every((reading) => found.has(slotKey(reading.day, reading.slot))) ? 'idle' : 'failed');
+      await fetchPvpc(daysOf(without()), (found) => {
+        for (const [key, price] of found) known.set(key, price);
+        setPrices((before) => new Map([...before, ...found]));
+      });
+      setDownload(without().length === 0 ? 'idle' : 'failed');
     } catch {
       setDownload('failed');
     }
+  }
+
+  function backToExample() {
+    setProblem(null);
+    setDownload('idle');
+    setReadings(EXAMPLE);
   }
 
   function addOffer() {
@@ -133,7 +146,7 @@ function Page({ onLanguage }: { readonly onLanguage: (language: Language) => voi
             {missing > 0 && ` ${t.missing(missing)}`}
           </p>
           {readings !== EXAMPLE && (
-            <button type="button" className="quiet" onClick={() => setReadings(EXAMPLE)}>
+            <button type="button" className="quiet" onClick={backToExample}>
               {t.backToExample}
             </button>
           )}

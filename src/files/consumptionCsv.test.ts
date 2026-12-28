@@ -33,3 +33,16 @@ it.each([
 ])('says what is wrong with %s', (_, text, problem) => {
   expect(readConsumption(text)).toEqual({ problem });
 });
+
+it('never reads 0,123 kWh as nothing when commas separate the columns too', () => {
+  expect(readConsumption('cups,fecha,hora,consumo_kWh,metodoObtencion\nX,2026/11/05,01:00,0,123,Real')).toEqual({ problem: { kind: 'bad-line', line: 2 } });
+  expect(readConsumption('cups,fecha,hora,consumo_kWh,metodoObtencion\nX,2026/11/05,01:00,"0,123",Real')).toEqual({ readings: [{ day: '2026-11-05', slot: 0, wh: 123 }] });
+});
+
+it('puts up with separators left over at the end of a line', () => {
+  expect(readConsumption('Fecha;Hora;Consumo_kWh\n05/11/2026;1;0,5;;')).toEqual({ readings: [{ day: '2026-11-05', slot: 0, wh: 500 }] });
+});
+
+it('does not guess the unit of a column that does not say it', () => {
+  expect(readConsumption('Fecha;Hora;Consumo\n05/11/2026;1;500')).toEqual({ problem: { kind: 'no-columns' } });
+});

@@ -36,11 +36,31 @@ it('asks month by month, and only for the days it needs', async () => {
     asked.push(new URL(url).search);
     return Response.json(answer(Date.UTC(2026, 9, 31, 23), 24, () => '+01:00'));
   });
-  expect((await fetchPvpc(days)).size).toBe(24);
+  const found: number[] = [];
+  await fetchPvpc(days, (prices) => found.push(prices.size));
+  expect(found).toEqual([24, 24]);
   expect(asked).toEqual(['?start_date=2026-10-30T00:00&end_date=2026-10-31T23:59&time_trunc=hour', '?start_date=2026-11-01T00:00&end_date=2026-11-01T23:59&time_trunc=hour']);
 });
 
 it('fails when the service fails', async () => {
   vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
-  await expect(fetchPvpc(['2026-11-01'])).rejects.toThrow('500');
+  await expect(fetchPvpc(['2026-11-01'], () => undefined)).rejects.toThrow('500');
+});
+
+it('hands over each month as it arrives, so that a failure does not lose the ones before', async () => {
+  let asked = 0;
+  vi.stubGlobal('fetch', async () => (++asked === 1 ? Response.json(answer(Date.UTC(2026, 9, 30, 23), 24, () => '+01:00')) : new Response('', { status: 503 })));
+  const found: number[] = [];
+  await expect(fetchPvpc(['2026-10-31', '2026-11-01'], (prices) => found.push(prices.size))).rejects.toThrow('503');
+  expect(found).toEqual([24]);
+});
+
+it('does not wait for ever for an answer that never comes', async () => {
+  const given: (AbortSignal | null | undefined)[] = [];
+  vi.stubGlobal('fetch', async (_: string, init?: RequestInit) => {
+    given.push(init?.signal);
+    return new Response('', { status: 500 });
+  });
+  await expect(fetchPvpc(['2026-11-01'], () => undefined)).rejects.toThrow();
+  expect(given[0]).toBeInstanceOf(AbortSignal);
 });

@@ -60,7 +60,7 @@ export function OfferEditor({ offer, onChange, onRemove }: Props) {
       )}
       {energy.kind === 'hourly' && <p className="help">{t.hourlyHelp}</p>}
 
-      <NumberField label={t.discount} value={offer.discount} decimals={4} onChange={(discount) => onChange({ ...offer, discount })} />
+      <NumberField label={t.discount} value={offer.discount} decimals={4} max={100} onChange={(discount) => onChange({ ...offer, discount })} />
 
       <h3>{t.powerPrice}</h3>
       <div className="row" role="group" aria-label={t.powerPrice}>

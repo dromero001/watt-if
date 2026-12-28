@@ -19,8 +19,10 @@
 - **Amounts as whole numbers.** Energy in Wh and prices in micro-euros per kWh multiply into nano-euros. A year of a home is about 1e12, and a
   number is exact up to 9e15.
 - **Each line of the bill is rounded to cents and the total adds the lines**, as on paper.
-- **Files with something wrong are refused, naming the line.** Guessing would give a believable and false result.
-- **Prices are asked for with a button**, not on opening: until then the page talks to nobody.
+- **Files with something wrong are refused, naming the line.** Guessing would give a believable and false result: a
+  column that does not say it is in kWh, or a decimal comma that reads as one more column, are not guessed either.
+- **Prices are asked for with a button**, not on opening: until then the page talks to nobody. Each month is kept as
+  it arrives, and trying again asks only for the days that are missing.
 
 ## Rules it follows
 

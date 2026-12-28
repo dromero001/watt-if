@@ -12,7 +12,8 @@ export type CsvResult = { readonly readings: readonly Reading[] } | { readonly p
 const COLUMNS = {
   date: ['fecha', 'date'],
   hour: ['hora', 'time', 'hour'],
-  kwh: ['consumo_kwh', 'ae_kwh', 'consumo', 'consumptionkwh', 'consumption_kwh'],
+  // only names that say the unit: the same file in Wh would give a bill a thousand times bigger
+  kwh: ['consumo_kwh', 'ae_kwh', 'consumptionkwh', 'consumption_kwh'],
 };
 
 /**
@@ -33,6 +34,9 @@ export function readConsumption(text: string): CsvResult {
   for (const [index, line] of lines.entries()) {
     if (index === 0 || line.trim() === '') continue;
     const cells = split(line, separator);
+    while (cells.length > names.length && cells.at(-1) === '') cells.pop();
+    // A cell too many is a decimal comma that has been taken for a separator: 0,123 would be read as 0.
+    if (cells.length > names.length) return { problem: { kind: 'bad-line', line: index + 1 } };
     const day = readDay(cells[at.date] ?? '');
     const slot = readSlot(cells[at.hour] ?? '');
     const wh = parseDecimal(cells[at.kwh] ?? '', 3);
@@ -49,8 +53,16 @@ export function readConsumption(text: string): CsvResult {
   return readings.length === 0 ? { problem: { kind: 'no-readings' } } : { readings };
 }
 
+/** A separator between quotes belongs to the cell. */
 function split(line: string, separator: string): string[] {
-  return line.split(separator).map((cell) => cell.trim().replace(/^"(.*)"$/, '$1'));
+  const cells = [''];
+  let quoted = false;
+  for (const char of line) {
+    if (char === '"') quoted = !quoted;
+    else if (char === separator && !quoted) cells.push('');
+    else cells[cells.length - 1] += char;
+  }
+  return cells.map((cell) => cell.trim());
 }
 
 function readDay(text: string): string | null {

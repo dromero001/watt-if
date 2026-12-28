@@ -4,6 +4,7 @@ import { type SlotKey, slotKey } from '../domain/consumption.ts';
 
 const API = 'https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real';
 const PVPC = '1001';
+const PATIENCE_MS = 20_000;
 
 /** The API gives one month at most, so a longer stretch is asked for month by month. */
 export function monthsOf(days: readonly Day[]): { first: Day; last: Day }[] {
@@ -13,16 +14,17 @@ export function monthsOf(days: readonly Day[]): { first: Day; last: Day }[] {
   }));
 }
 
-/** Official hourly prices of the regulated tariff (PVPC, mainland), published by Red Eléctrica. */
-export async function fetchPvpc(days: readonly Day[], signal?: AbortSignal): Promise<HourlyPrices> {
-  const prices = new Map<SlotKey, number>();
+/**
+ * Official hourly prices of the regulated tariff (PVPC, mainland), published by Red Eléctrica. Each month is handed over
+ * as it arrives, so if one fails the ones before are not lost.
+ */
+export async function fetchPvpc(days: readonly Day[], onPrices: (prices: HourlyPrices) => void): Promise<void> {
   for (const { first, last } of monthsOf(days)) {
     const url = `${API}?start_date=${first}T00:00&end_date=${last}T23:59&time_trunc=hour`;
-    const response = await fetch(url, signal ? { signal } : {});
+    const response = await fetch(url, { signal: AbortSignal.timeout(PATIENCE_MS) });
     if (!response.ok) throw new Error(`Red Eléctrica answered ${response.status}`);
-    for (const [key, price] of readPvpc(await response.json())) prices.set(key, price);
+    onPrices(readPvpc(await response.json()));
   }
-  return prices;
 }
 
 /** Hours are numbered by their order in the day: the day with 25 has two that the clock calls the same. */

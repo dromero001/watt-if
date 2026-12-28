@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
@@ -88,6 +88,57 @@ it('speaks Spanish', async () => {
   await userEvent.selectOptions(screen.getByLabelText('Language'), 'es');
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('¿Con qué tarifa de luz habrías pagado menos?');
   expect(document.title).toContain('¿Con qué tarifa');
+});
+
+it('does not take a discount of more than everything, which would pay the person to use electricity', async () => {
+  render(<App />);
+  await openFile(ONE_DAY);
+  const discount = within(screen.getByRole('group', { name: 'The same all day' })).getByLabelText(/^Discount/);
+  await userEvent.clear(discount);
+  await userEvent.type(discount, '150');
+  expect(discount.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getByText('It cannot be more than 100. The last good one is still in use.')).toBeDefined();
+  expect(row(/^The same all day/).textContent).not.toContain('-€');
+});
+
+it('says which one is the cheapest after moving the consumption, which may be another', async () => {
+  render(<App />);
+  await openFile(ONE_DAY);
+  const periods = within(screen.getByRole('group', { name: 'By periods' }));
+  for (const [label, price] of [[/^Peak \(/, '0.2'], [/^Standard \(/, '0.15'], [/^Low \(/, '0.11']] as const) {
+    const field = periods.getByLabelText(label);
+    await userEvent.clear(field);
+    await userEvent.type(field, price);
+  }
+  expect(within(row(/^The same all day/)).getByText(/Cheapest/)).toBeDefined(); // 14.9 against 15.3 cents a kWh on average
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '5000' } });
+  expect(within(row(/^By periods/)).getByText(/Cheapest, moving it/)).toBeDefined();
+  expect(within(row(/^The same all day/)).queryByText(/moving it/)).toBeNull();
+});
+
+it('keeps the months that did arrive, and asks again only for the rest', async () => {
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    asked.push(new URL(url).searchParams.get('start_date') ?? '');
+    return asked.length === 1 ? Response.json(november4()) : new Response('', { status: 503 });
+  });
+  render(<App />);
+  await openFile(`${ONE_DAY}\n01/12/2026;1;1,000`);
+  await userEvent.click(screen.getByRole('button', { name: 'Get the official prices' }));
+  expect(await screen.findByText(/did not give all the prices/)).toBeDefined();
+  expect(row(/^PVPC/).textContent).toMatch(/Prices missing for 1 hour$/);
+  await userEvent.click(screen.getByRole('button', { name: 'Get the official prices' }));
+  expect(asked).toEqual(['2026-11-04T00:00', '2026-12-01T00:00', '2026-12-01T00:00']);
+});
+
+it('forgets the problem of a file when going back to the example, and tells the browser the language', async () => {
+  render(<App />);
+  await openFile(ONE_DAY);
+  await openFile('Fecha;Hora;Consumo_kWh\n04/11/2026;1;lots');
+  expect(await screen.findByText('Line 2 makes no sense.')).toBeDefined();
+  await userEvent.click(screen.getByRole('button', { name: 'Back to the example' }));
+  expect(screen.queryByText('Line 2 makes no sense.')).toBeNull();
+  expect(document.documentElement.lang).toBe('en');
 });
 
 function november4() {

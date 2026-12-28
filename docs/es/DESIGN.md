@@ -19,8 +19,10 @@
 - **Importes en números enteros.** La energía en Wh por el precio en microeuros por kWh da nanoeuros. Un año de una casa ronda 1e12, y un número es
   exacto hasta 9e15.
 - **Cada línea de la factura se redondea a céntimos y el total suma las líneas**, como en papel.
-- **Un fichero con algo mal se rechaza, diciendo la línea.** Adivinar daría un resultado creíble y falso.
-- **Los precios se piden con un botón**, no al abrir: hasta entonces la página no habla con nadie.
+- **Un fichero con algo mal se rechaza, diciendo la línea.** Adivinar daría un resultado creíble y falso:
+  tampoco se adivina una columna que no dice que son kWh, ni una coma decimal que parece una columna más.
+- **Los precios se piden con un botón**, no al abrir: hasta entonces la página no habla con nadie. Cada mes se
+  guarda según llega, y al reintentar solo se piden los días que faltan.
 
 ## Reglas que sigue
 

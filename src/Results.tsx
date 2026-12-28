@@ -21,6 +21,7 @@ export function Results({ rows, moving, download, onDownload }: Props) {
     .toSorted((a, b) => a.now.total - b.now.total);
   const waiting = rows.flatMap(({ offer, now }) => (now.kind === 'missing-prices' ? [{ offer, hours: now.hours }] : []));
   const least = priced[0]?.now.total;
+  const leastMoved = Math.min(...priced.map(({ moved }) => moved.total));
   const most = Math.max(...priced.map(({ now }) => now.total), 1);
   const amounts = [t.total, ...(moving ? [t.moved] : []), t.energy, t.power, t.services, t.chargesColumn, t.taxesColumn];
 
@@ -59,6 +60,7 @@ export function Results({ rows, moving, download, onDownload }: Props) {
                     <strong>{euros(moved.total)}</strong>
                     <br />
                     <span className="help">{difference(moved.total - now.total, euros)}</span>
+                    {moved.total === leastMoved && priced.length > 1 && <span className="tag">✓ {t.cheapestMoved}</span>}
                   </td>
                 )}
                 {lines(now).map(([line, cents]) => (
